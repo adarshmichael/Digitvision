@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Review Queue{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Human Review Queue</h1>
+    <p class="page-subtitle">
+      Confirm or type the true digit for Medium/Low predictions and track verification status (Open, Checked, Closed) in SQLite.
+    </p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="{{ url_for('main.api_review_export') }}">Export verified digits CSV</a>
+  </div>
+</div>
+
+<section class="grid-3" style="margin-bottom: 24px;" aria-label="Review status counts">
+  <div class="kpi-card">
+    <div class="kpi-label">Open</div>
+    <div id="count-open" class="kpi-value">{{ reviews_data.counts['Open'] }}</div>
+    <div class="kpi-note">Awaiting reviewer action</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Checked</div>
+    <div id="count-checked" class="kpi-value">{{ reviews_data.counts['Checked'] }}</div>
+    <div class="kpi-note">Digit updated or verified</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Closed</div>
+    <div id="count-closed" class="kpi-value">{{ reviews_data.counts['Closed'] }}</div>
+    <div class="kpi-note">Completed review records</div>
+  </div>
+</section>
+
+<section class="card" aria-label="SQLite review queue">
+  <div class="page-header" style="margin-bottom: 12px;">
+    <h2 style="margin: 0;">SQLite Review Queue</h2>
+    <div class="controls-row" style="margin: 0;">
+      <label for="review-band-filter"><strong>Band:</strong></label>
+      <select id="review-band-filter" class="select-input">
+        <option value="">All Bands</option>
+        <option value="Low">Low (&lt; 60%)</option>
+        <option value="Medium">Medium (60&ndash;90%)</option>
+        <option value="High">High (&ge; 90%)</option>
+      </select>
+      <label for="review-status-filter"><strong>Status:</strong></label>
+      <select id="review-status-filter" class="select-input">
+        <option value="">All Statuses</option>
+        <option value="Open">Open</option>
+        <option value="Checked">Checked</option>
+        <option value="Closed">Closed</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>8x8</th>
+          <th>Item</th>
+          <th>Confidence</th>
+          <th>Band</th>
+          <th>Status</th>
+          <th>Confirm / Correct Digit</th>
+          <th>Status Chips</th>
+        </tr>
+      </thead>
+      <tbody id="sqlite-review-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card" aria-label="Test batch candidates">
+  <h2>Flagged Test Batch Candidates ({{ batch_candidates|length }} Low &amp; Medium Items)</h2>
+  <p class="page-subtitle" style="margin-bottom: 12px;">
+    Verify any ambiguous test-batch digit below to persist a checked record directly to the SQLite review queue above.
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>8x8</th>
+          <th>Test Row</th>
+          <th>Predicted</th>
+          <th>Confidence</th>
+          <th>Band</th>
+          <th>True Label</th>
+          <th>Save to Queue</th>
+        </tr>
+      </thead>
+      <tbody id="batch-candidates-body">
+        {% for row in batch_candidates[:16] %}
+        <tr>
+          <td><div class="mini-grid" data-pixels='{{ row.pixels | tojson }}'></div></td>
+          <td>#{{ row.row_index }}</td>
+          <td><strong>{{ row.digit }}</strong></td>
+          <td>{{ "%.1f"|format(row.confidence * 100) }}%</td>
+          <td>
+            {% if row.band == 'Low' %}
+            <span class="badge badge-low">&#10005; Low</span>
+            {% elif row.band == 'Medium' %}
+            <span class="badge badge-medium">! Medium</span>
+            {% else %}
+            <span class="badge badge-high">&#10003; High</span>
+            {% endif %}
+          </td>
+          <td>{{ row.true_label }}</td>
+          <td>
+            <div class="controls-row" style="margin: 0; gap: 6px;">
+              <input id="cand-digit-{{ row.row_index }}" class="input-text cand-digit-input" type="number" min="0" max="9" value="{{ row.true_label }}" aria-label="Correct digit for test row {{ row.row_index }}" style="width: 70px;">
+              <button
+                class="btn btn-secondary btn-sm"
+                type="button"
+                data-send-review
+                data-image-id="batch-row-{{ row.row_index }}"
+                data-pred="{{ row.digit }}"
+                data-conf="{{ row.confidence }}"
+                data-band="{{ row.band }}"
+                data-cand-pixels='{{ row.pixels | tojson }}'
+              >
+                Save Review
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

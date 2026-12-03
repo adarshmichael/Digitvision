@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Recognise{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Recognise Handwritten Digits</h1>
+    <p class="page-subtitle">
+      Draw freehand or switch to the 8x8 pixel grid. Live prediction runs automatically 400ms after each stroke.
+    </p>
+  </div>
+  <div class="hero-actions">
+    <button id="random-sample-btn" class="btn btn-secondary" type="button">Load random sample</button>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="card" aria-label="Digit input workspace">
+    <div class="tabs" role="tablist" aria-label="Input mode">
+      <button id="tab-freehand" class="tab-btn" type="button" role="tab" aria-selected="true" aria-controls="panel-freehand">
+        Freehand Draw
+      </button>
+      <button id="tab-grid" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-grid">
+        8x8 Grid Mode
+      </button>
+    </div>
+
+    <div class="controls-row" style="margin-top: 0;">
+      <label for="image-id-input"><strong>Label / ID:</strong></label>
+      <input id="image-id-input" class="input-text" type="text" placeholder="Optional ID (e.g. check-07)" maxlength="120">
+    </div>
+
+    <div id="panel-freehand" role="tabpanel" aria-labelledby="tab-freehand">
+      <div class="canvas-stage">
+        <div>
+          <canvas id="draw-canvas" class="draw-canvas" width="224" height="224" aria-label="Freehand digit drawing canvas"></canvas>
+        </div>
+        <div class="preview-box">
+          <strong style="font-size: 0.88rem;">What the model sees (8x8):</strong>
+          <canvas id="preview-8x8" class="preview-canvas" width="112" height="112" aria-label="8 by 8 downsampled model input preview"></canvas>
+          <span class="page-subtitle" style="font-size: 0.8rem; max-width: 170px;">
+            Auto-cropped to bounding box, centred, and scaled 0&ndash;16.
+          </span>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <label for="brush-size"><strong>Brush size:</strong> <span id="brush-size-label">20px</span></label>
+        <input id="brush-size" class="slider" type="range" min="10" max="32" value="20">
+      </div>
+
+      <div class="controls-row">
+        <button id="recognise-btn" class="btn btn-primary" type="button">Recognise</button>
+        <button id="undo-btn" class="btn btn-secondary" type="button">Undo</button>
+        <button id="clear-btn" class="btn btn-secondary" type="button">Clear</button>
+      </div>
+    </div>
+
+    <div id="panel-grid" class="hidden" role="tabpanel" aria-labelledby="tab-grid">
+      <div class="controls-row" style="margin-top: 0;">
+        <label for="grid-brush"><strong>Cell ink:</strong></label>
+        <select id="grid-brush" class="select-input">
+          <option value="16" selected>Full Ink (16)</option>
+          <option value="10">Mid Stroke (10)</option>
+          <option value="5">Soft Edge (5)</option>
+          <option value="0">Eraser (0)</option>
+        </select>
+        <button id="grid-recognise-btn" class="btn btn-primary" type="button">Recognise Grid</button>
+      </div>
+      <div id="digit-grid" class="digit-grid" role="grid" aria-label="8 by 8 pixel grid"></div>
+    </div>
+
+    <div style="margin-top: 16px;">
+      <strong style="font-size: 0.88rem;">Quick clean test digits (0&ndash;9):</strong>
+      <div class="controls-row" style="margin-top: 8px; gap: 6px;">
+        {% for sample in clean_samples %}
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          data-sample-id="{{ sample.id }}"
+          data-sample-true="{{ sample.true_label }}"
+          data-sample-pixels='{{ sample.pixels | tojson }}'
+        >
+          {{ sample.true_label }}
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <p class="honest-note">
+      Note: This model is trained on 8x8 UCI handwritten digit data (1,797 low-resolution optical samples), so messy, off-center, or very thin drawings may be less accurate.
+    </p>
+  </section>
+
+  <section class="card" aria-label="Prediction output" aria-live="polite">
+    <h2>Prediction &amp; Confidence</h2>
+
+    <div id="predict-error" class="alert alert-error hidden" role="alert"></div>
+
+    <div id="result-skeleton" class="hidden" aria-hidden="true">
+      <div class="skeleton" style="height: 110px; margin-bottom: 16px;"></div>
+      <div class="skeleton" style="height: 48px; margin-bottom: 16px;"></div>
+      <div class="skeleton" style="height: 80px;"></div>
+    </div>
+
+    <div id="result-content">
+      <div class="gauge-wrap">
+        <div id="result-digit" class="big-digit">-</div>
+        <div>
+          <svg class="gauge-svg" viewBox="0 0 200 115" aria-label="Confidence gauge">
+            <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="var(--border)" stroke-width="16" stroke-linecap="round"/>
+            <path id="gauge-arc" class="gauge-arc-fill" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="var(--primary)" stroke-width="16" stroke-linecap="round" stroke-dasharray="251.33" stroke-dashoffset="251.33"/>
+            <text id="gauge-pct" x="100" y="92" text-anchor="middle" fill="var(--text)" font-size="22" font-weight="800">0%</text>
+          </svg>
+        </div>
+        <div>
+          <div id="result-band"><span class="badge badge-neutral">Waiting</span></div>
+          <div id="result-meta" class="page-subtitle" style="font-size: 0.82rem; margin-top: 6px;"></div>
+        </div>
+      </div>
+
+      <div id="true-label-banner" class="alert alert-info hidden"></div>
+      <div id="low-conf-hint" class="alert alert-warn hidden">
+        Tip: Try drawing larger and centred in the canvas so the 8x8 downsampling captures clear strokes.
+      </div>
+
+      <div class="alert alert-info" style="border-color: var(--border); background: var(--surface-alt); color: var(--text);">
+        <strong>Recommended action:</strong> <span id="result-action">Draw on the canvas or load a sample digit.</span>
+      </div>
+
+      <h3 style="margin: 16px 0 8px; font-size: 0.96rem;">Top 3 Class Probabilities</h3>
+      <div id="top3-bars"></div>
+
+      <div id="feedback-panel" class="hidden" style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border);">
+        <strong>Was this right?</strong>
+        <div class="controls-row" style="margin: 8px 0 0;">
+          <button id="feedback-yes" class="btn btn-secondary btn-sm" type="button">Yes, right</button>
+          <button id="feedback-no" class="btn btn-secondary btn-sm" type="button">No, wrong</button>
+        </div>
+        <div id="feedback-fix-box" class="controls-row hidden" style="margin-top: 10px;">
+          <label for="feedback-digit-select">What digit was it?</label>
+          <select id="feedback-digit-select" class="select-input">
+            {% for d in range(10) %}
+            <option value="{{ d }}">{{ d }}</option>
+            {% endfor %}
+          </select>
+          <button id="feedback-fix-save" class="btn btn-primary btn-sm" type="button">Save</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

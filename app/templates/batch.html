@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Batch{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Batch CSV Scoring</h1>
+    <p class="page-subtitle">
+      Drag and drop a CSV containing pixel columns <code>p0..p63</code> (plus optional <code>label</code>) to score rows and inspect low-confidence cases.
+    </p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-secondary" href="{{ url_for('main.api_sample_batch') }}">Download sample CSV</a>
+  </div>
+</div>
+
+<section class="card" aria-label="Upload CSV batch">
+  <div id="batch-error" class="alert alert-error hidden" role="alert"></div>
+
+  <div id="csv-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop CSV file here or press Enter to browse">
+    <strong style="font-size: 1.05rem;">Drop your CSV file here, or click to choose</strong>
+    <p id="batch-file-label" class="page-subtitle" style="margin-top: 6px;">
+      Requires columns <code>p0</code> through <code>p63</code> (numeric values 0&ndash;16).
+    </p>
+    <input id="batch-file-input" type="file" accept=".csv" class="sr-only">
+  </div>
+
+  <div class="controls-row" style="margin-bottom: 0;">
+    <button id="score-sample-batch-btn" class="btn btn-primary" type="button">
+      Score Built-in 360-Image Test Batch
+    </button>
+  </div>
+
+  <div id="batch-progress-wrap" class="bar-track hidden" style="margin-top: 16px;">
+    <div id="batch-progress-bar" class="bar-fill primary" style="width: 0%;"></div>
+  </div>
+</section>
+
+<div id="batch-skeleton" class="card hidden" aria-hidden="true">
+  <div class="skeleton" style="height: 80px; margin-bottom: 16px;"></div>
+  <div class="skeleton" style="height: 180px;"></div>
+</div>
+
+<section id="batch-results" class="hidden" aria-label="Batch results" aria-live="polite">
+  <div class="grid-4">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Rows</div>
+      <div id="batch-total" class="kpi-value">0</div>
+      <div class="kpi-note">Validated 8x8 samples</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">High (&ge; 90%)</div>
+      <div id="batch-high" class="kpi-value">0</div>
+      <div class="kpi-note">Auto-accept</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Medium (60&ndash;90%)</div>
+      <div id="batch-medium" class="kpi-value">0</div>
+      <div class="kpi-note">Quick visual check</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Low (&lt; 60%) / Accuracy</div>
+      <div class="kpi-value"><span id="batch-low">0</span> <span style="font-size: 1rem; color: var(--text-muted);">| <span id="batch-accuracy">-</span></span></div>
+      <div class="kpi-note">Manual entry &amp; label accuracy</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="page-header" style="margin-bottom: 12px;">
+      <div>
+        <h2 style="margin-bottom: 4px;">Least-Confident &amp; Filtered Rows</h2>
+        <p class="page-subtitle">Filter by confidence band or change sort order, then export the full scored CSV.</p>
+      </div>
+      <div class="controls-row" style="margin: 0;">
+        <label for="batch-band-filter" class="sr-only">Filter by band</label>
+        <select id="batch-band-filter" class="select-input">
+          <option value="All" selected>Top 10 Least Confident</option>
+          <option value="Low">Low band only</option>
+          <option value="Medium">Medium band only</option>
+          <option value="High">High band (top 50)</option>
+        </select>
+        <label for="batch-sort-select" class="sr-only">Sort rows</label>
+        <select id="batch-sort-select" class="select-input">
+          <option value="conf_asc" selected>Lowest confidence first</option>
+          <option value="conf_desc">Highest confidence first</option>
+          <option value="row_asc">Row order</option>
+        </select>
+        <button id="batch-download-results" class="btn btn-primary" type="button">Download results CSV</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Row</th>
+            <th>8x8</th>
+            <th>Predicted</th>
+            <th>True Label</th>
+            <th>Confidence</th>
+            <th>Band</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="batch-least-body"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

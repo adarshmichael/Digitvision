@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<section class="hero-card" aria-label="Hero overview">
+  <div style="max-width: 660px;">
+    <h1>Handwritten Digit Recognition with Confidence Routing</h1>
+    <p class="page-subtitle">
+      DigitVision pairs an RBF SVM classifier with calibrated probability bands so clean digits auto-accept while ambiguous digits route to human review.
+    </p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-primary btn-lg" href="{{ url_for('main.predict_page') }}">Try it now</a>
+    <a class="btn btn-secondary btn-lg" href="{{ url_for('main.batch_page') }}">Batch CSV</a>
+  </div>
+</section>
+
+<section class="grid-4" aria-label="Held-out test batch summary counts">
+  <div class="kpi-card">
+    <div class="kpi-label">Scored</div>
+    <div class="kpi-value" data-countup="{{ summary.total }}">{{ summary.total }}</div>
+    <div class="kpi-note">Accuracy {{ "%.2f"|format((summary.accuracy or 0) * 100) }}% ({{ summary.errors }} errors)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">High (&ge; 90%)</div>
+    <div class="kpi-value" data-countup="{{ summary.band_summary['High'] }}">{{ summary.band_summary['High'] }}</div>
+    <div class="kpi-note">{{ summary.band_percentages['High'] }}% &bull; Auto-accept</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Medium (60&ndash;90%)</div>
+    <div class="kpi-value" data-countup="{{ summary.band_summary['Medium'] }}">{{ summary.band_summary['Medium'] }}</div>
+    <div class="kpi-note">{{ summary.band_percentages['Medium'] }}% &bull; Quick visual check</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Low (&lt; 60%)</div>
+    <div class="kpi-value" data-countup="{{ summary.band_summary['Low'] }}">{{ summary.band_summary['Low'] }}</div>
+    <div class="kpi-note">{{ summary.band_percentages['Low'] }}% &bull; Manual entry</div>
+  </div>
+</section>
+
+{% set circ = 464.96 %}
+{% set pct_high = summary.band_summary['High'] / summary.total %}
+{% set pct_med = summary.band_summary['Medium'] / summary.total %}
+{% set pct_low = summary.band_summary['Low'] / summary.total %}
+{% set len_high = circ * pct_high %}
+{% set len_med = circ * pct_med %}
+{% set len_low = circ * pct_low %}
+
+<section class="card" aria-label="Interactive confidence band doughnut and review filter">
+  <div class="page-header" style="margin-bottom: 16px;">
+    <div>
+      <h2 style="margin-bottom: 4px;">Confidence Band Breakdown</h2>
+      <p class="page-subtitle">Click any doughnut slice or filter chip to preview matching digits from the 360-image test batch.</p>
+    </div>
+    <div class="controls-row" style="margin: 0;">
+      <button class="btn-chip active" type="button" data-filter-band="All" aria-pressed="true">Needs Review</button>
+      <button class="btn-chip" type="button" data-filter-band="Low" aria-pressed="false">Low ({{ summary.band_summary['Low'] }})</button>
+      <button class="btn-chip" type="button" data-filter-band="Medium" aria-pressed="false">Medium ({{ summary.band_summary['Medium'] }})</button>
+      <button class="btn-chip" type="button" data-filter-band="High" aria-pressed="false">High ({{ summary.band_summary['High'] }})</button>
+    </div>
+  </div>
+
+  <div class="doughnut-layout">
+    <div class="doughnut-wrap">
+      <svg id="band-doughnut" class="doughnut-svg" style="transform: none;" viewBox="0 0 220 220" role="img" aria-label="Confidence bands doughnut chart"></svg>
+      <div class="doughnut-center">
+        <strong style="font-size: 1.55rem;">{{ summary.total }}</strong>
+        <span class="page-subtitle" style="font-size: 0.8rem;">Test Images</span>
+      </div>
+    </div>
+
+    <div>
+      <h3 id="dashboard-filter-title" style="margin: 0 0 12px; font-size: 1rem;">Items Needing Attention (Low &amp; Medium Bands)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>8x8</th>
+              <th>Prediction</th>
+              <th>Confidence</th>
+              <th>Band</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="dashboard-review-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card" aria-label="How DigitVision works">
+  <h2>How It Works</h2>
+  <div class="steps-flow">
+    <div class="step-box">
+      <span class="step-num">1</span>
+      <strong>Draw or Upload</strong>
+      <span class="page-subtitle">Sketch freehand, tap the 8x8 grid, or upload a CSV batch. Ink is cropped, centred, and scaled to 0&ndash;16.</span>
+    </div>
+    <div class="step-box">
+      <span class="step-num">2</span>
+      <strong>Predict</strong>
+      <span class="page-subtitle">Uniform <code>/16</code> scaling preserves borders before the RBF SVM computes class probabilities via <code>argmax(predict_proba)</code>.</span>
+    </div>
+    <div class="step-box">
+      <span class="step-num">3</span>
+      <strong>Score Confidence</strong>
+      <span class="page-subtitle">Peak probability places each digit into High (&ge;90%), Medium (60&ndash;90%), or Low (&lt;60%) confidence.</span>
+    </div>
+    <div class="step-box">
+      <span class="step-num">4</span>
+      <strong>Route Action</strong>
+      <span class="page-subtitle">Clean digits auto-accept; all 4 test-set errors fell into Low confidence for safe human review.</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  window.DASHBOARD_BAND_ITEMS = {{ summary.band_preview_items | tojson }};
+  window.DASHBOARD_BAND_COUNTS = {{ summary.band_summary | tojson }};
+</script>
+{% endblock %}

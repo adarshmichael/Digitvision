@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Models{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Model Analytics &amp; Threshold Simulator</h1>
+    <p class="page-subtitle">
+      Compare 6 cross-validated models, explore Gaussian noise robustness, inspect the confusion matrix, and simulate confidence thresholds.
+    </p>
+  </div>
+  <div class="hero-actions">
+    <button id="retrain-btn" class="btn btn-secondary" type="button">
+      Retrain Model <span class="badge badge-medium">Prototype</span>
+    </button>
+  </div>
+</div>
+
+<div id="retrain-prototype-banner" class="alert alert-info hidden" role="status">
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+    <span>
+      <strong>Prototype Control:</strong> Web retraining is disabled so live predictions remain deterministic. Run <code>python -m ml.train &amp;&amp; python -m ml.noise_test</code> offline to retrain.
+    </span>
+    <button id="close-retrain-banner" class="btn btn-secondary btn-sm" type="button">Dismiss</button>
+  </div>
+</div>
+
+<section class="grid-4" aria-label="Selected model KPIs">
+  <div class="kpi-card">
+    <div class="kpi-label">Active Model</div>
+    <div class="kpi-value" style="font-size: 1.4rem;">{{ metrics.selected_model_name }}</div>
+    <div class="kpi-note">Scaler: pixels / 16</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">5-Fold CV Accuracy</div>
+    <div class="kpi-value">{{ "%.2f"|format((metrics.selection_comparison.default_svm_cv_mean or 0) * 100) }}%</div>
+    <div class="kpi-note">&plusmn; {{ "%.2f"|format((metrics.selection_comparison.default_svm_cv_std or 0) * 100) }}% std</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Test Accuracy</div>
+    <div class="kpi-value">{{ "%.2f"|format((metrics.test_evaluation.accuracy or 0) * 100) }}%</div>
+    <div class="kpi-note">{{ metrics.test_evaluation.errors }} errors / {{ metrics.test_evaluation.total }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Macro F1</div>
+    <div class="kpi-value">{{ "%.4f"|format(metrics.test_evaluation.macro_f1 or 0) }}</div>
+    <div class="kpi-note">argmax(predict_proba)</div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card" aria-label="Interactive model comparison chart">
+    <h2>Model Comparison (Hover or Focus Bar)</h2>
+    <svg id="model-chart-svg" class="chart-svg" role="img" aria-label="Interactive model comparison bar chart"></svg>
+    <p id="model-chart-tooltip" class="honest-note" style="margin-top: 12px;">
+      Hover or focus a model bar to inspect exact CV accuracy, std, test accuracy, and macro F1.
+    </p>
+  </section>
+
+  <section class="card" aria-label="Interactive noise robustness chart">
+    <h2>Noise Robustness Simulator (&sigma; = 0&ndash;5)</h2>
+    <div class="controls-row" style="margin-top: 0;">
+      <label for="noise-slider"><strong>Gaussian noise &sigma;:</strong></label>
+      <input id="noise-slider" class="slider" type="range" min="0" max="5" step="0.5" value="1.5">
+    </div>
+    <svg id="noise-chart-svg" class="chart-svg" role="img" aria-label="Gaussian noise robustness line chart"></svg>
+    <p id="noise-readout" class="honest-note" style="margin-top: 12px;"></p>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="card" aria-label="Interactive confusion matrix">
+    <h2>Test Confusion Matrix (360 Samples)</h2>
+    <p class="page-subtitle" style="margin-bottom: 12px;">Rows = True digit, Columns = Predicted digit. Hover or click any cell.</p>
+    <div class="table-wrap">
+      <div id="cm-grid" class="cm-grid"></div>
+    </div>
+    <p id="cm-tooltip" class="honest-note" style="margin-top: 12px;">
+      Select any cell to view the exact count. Only 4 off-diagonal errors occur across 360 images.
+    </p>
+  </section>
+
+  <section class="card" aria-label="Confidence threshold trade-off simulator">
+    <h2>Confidence Threshold Trade-Off</h2>
+    <p class="page-subtitle">
+      Drag the auto-accept cutoff using precomputed test probabilities from <code>metrics.json</code>.
+    </p>
+    <div class="controls-row">
+      <label for="threshold-slider"><strong>Auto-accept threshold:</strong> <span id="thr-value-label">0.90</span></label>
+      <input id="threshold-slider" class="slider" type="range" min="0.50" max="0.99" step="0.01" value="0.90" style="flex: 1;">
+    </div>
+    <div class="grid-2" style="gap: 12px; margin-top: 12px;">
+      <div class="kpi-card">
+        <div class="kpi-label">Auto-Accepted %</div>
+        <div id="thr-auto-pct" class="kpi-value" style="font-size: 1.45rem;">86.4%</div>
+        <div class="kpi-note">Handled automatically</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Errors Let Through</div>
+        <div id="thr-errors" class="kpi-value" style="font-size: 1.45rem;">0</div>
+        <div class="kpi-note">Mistakes above cutoff</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Accepted Accuracy</div>
+        <div id="thr-acc" class="kpi-value" style="font-size: 1.45rem;">100.00%</div>
+        <div class="kpi-note">Precision on auto-accepts</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Sent to Review</div>
+        <div id="thr-review" class="kpi-value" style="font-size: 1.45rem;">49 images</div>
+        <div class="kpi-note">Routed to human queue</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  window.DIGITVISION_METRICS = {{ metrics | tojson }};
+</script>
+{% endblock %}

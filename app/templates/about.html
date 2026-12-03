@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>About DigitVision</h1>
+    <p class="page-subtitle">
+      Built as an end-to-end ML verification platform showing how calibrated confidence bands make small models safe in production.
+    </p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="https://github.com/adarshmichael/digitvision" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Project Story</h2>
+  <p class="page-subtitle">
+    High-accuracy classifiers still make mistakes on ambiguous handwriting. Rather than blindly trusting every prediction, DigitVision extracts calibrated probabilities via <code>argmax(predict_proba)</code> and routes each input into three operational confidence bands: High (&ge;90% auto-accept), Medium (60&ndash;90% quick check), and Low (&lt;60% manual entry). On the held-out 360-image UCI test split, all 4 model errors fall inside the Low band—meaning auto-accepted predictions reach 100% precision.
+  </p>
+</section>
+
+<section class="card">
+  <h2>Technology Stack</h2>
+  <div class="grid-3">
+    <div class="step-box">
+      <strong>scikit-learn + NumPy</strong>
+      <span class="page-subtitle">RBF SVM wrapped with a uniform <code>/16</code> <code>FunctionTransformer</code> to preserve zero-variance borders.</span>
+    </div>
+    <div class="step-box">
+      <strong>Flask + Gunicorn</strong>
+      <span class="page-subtitle">REST API with parameter validation, preloaded <code>joblib</code> model, and health checks.</span>
+    </div>
+    <div class="step-box">
+      <strong>SQLite + Vanilla Web</strong>
+      <span class="page-subtitle">Parameterised SQL persistence for predictions, reviews, and feedback; zero-CDN HTML/CSS/JS UI.</span>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Known Limitations</h2>
+  <ul style="margin: 0; padding-left: 20px; color: var(--text-muted);">
+    <li><strong>Low-resolution 8x8 training data:</strong> Trained on the 1,797-sample UCI optical digits dataset; messy or uncentered freehand strokes can reduce accuracy.</li>
+    <li><strong>4 test errors on held-out split:</strong> 356/360 correct (98.89%), all 4 mistakes routed into the Low confidence band.</li>
+    <li><strong>Ephemeral SQLite on free hosting:</strong> Render free tier resets local disk files across redeploys or restarts unless backed by an external database.</li>
+    <li><strong>Single-workspace reviewer mode:</strong> No login or role-based access control is enabled in this prototype.</li>
+  </ul>
+</section>
+{% endblock %}
