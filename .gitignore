@@ -1,0 +1,20 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local SQLite database and secrets
+instance/*.db
+instance/*.sqlite3
+.env
+
+# Matplotlib local cache & OS clutter
+.mplconfig/
+.DS_Store
+Thumbs.db
