@@ -42,6 +42,12 @@ def health():
     return jsonify({"status": "ok"}), 200
 
 
+@bp.get("/favicon.ico")
+def favicon():
+    """Return empty 204 for browsers requesting /favicon.ico directly."""
+    return ("", 204)
+
+
 @bp.post("/api/predict")
 def api_predict():
     """Classify a single 8x8 digit pixel array (64 values in 0-16) and persist to SQLite."""
