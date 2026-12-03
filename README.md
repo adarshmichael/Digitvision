@@ -1,6 +1,6 @@
 # DigitVision — AI-Powered Handwritten Digit Recognition & Verification Platform
 
-[![DigitVision CI](https://github.com/adarshmichael/digitvision/actions/workflows/ci.yml/badge.svg)](https://github.com/adarshmichael/digitvision/actions/workflows/ci.yml)
+[![DigitVision CI](https://github.com/adarshmichael/Digitvision/actions/workflows/ci.yml/badge.svg)](https://github.com/adarshmichael/Digitvision/actions/workflows/ci.yml)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-4f46e5)
 ![Test Accuracy](https://img.shields.io/badge/Test%20Accuracy-98.89%25-16a34a)
 ![Live Demo](https://img.shields.io/badge/Live%20Demo-Deploy%20Pending-f59e0b)
@@ -125,8 +125,8 @@ curl -X POST http://127.0.0.1:5000/api/feedback \
 ## Local Setup
 
 ```bash
-git clone https://github.com/adarshmichael/digitvision.git
-cd digitvision
+git clone https://github.com/adarshmichael/Digitvision.git
+cd Digitvision
 python -m venv venv
 # Windows PowerShell:
 .\venv\Scripts\Activate.ps1
@@ -154,7 +154,7 @@ python wsgi.py
 
 ### Option 1: Render (Primary — Free Web Service via `render.yaml`)
 1. Push this repository to GitHub (`main` branch).
-2. In Render Dashboard, click **New + -> Blueprint** and connect `adarshmichael/digitvision`.
+2. In Render Dashboard, click **New + -> Blueprint** and connect `adarshmichael/Digitvision`.
 3. Render reads [`render.yaml`](render.yaml) automatically:
    - `plan: free`, `autoDeploy: true`
    - `buildCommand: pip install -r requirements.txt` *(no deploy-time training; `models/digit_model.joblib` is committed)*
