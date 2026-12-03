@@ -3,8 +3,9 @@
 [![DigitVision CI](https://github.com/adarshmichael/Digitvision/actions/workflows/ci.yml/badge.svg)](https://github.com/adarshmichael/Digitvision/actions/workflows/ci.yml)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-4f46e5)
 ![Test Accuracy](https://img.shields.io/badge/Test%20Accuracy-98.89%25-16a34a)
-![Live Demo](https://img.shields.io/badge/Live%20Demo-Deploy%20Pending-f59e0b)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-digitvision--99x8.onrender.com-16a34a)](https://digitvision-99x8.onrender.com)
 
+> **Live Website:** https://digitvision-99x8.onrender.com *(Render Free Web Service — auto-deploys from `main`)*
 > **Suggested GitHub Repo Description:** *AI-powered 8x8 handwritten digit recognition and calibrated confidence-routing platform built with scikit-learn, Flask, SQLite, and zero-CDN responsive web UI.*
 > **Suggested Topics:** `machine-learning`, `scikit-learn`, `svm`, `flask`, `sqlite`, `confidence-calibration`, `human-in-the-loop`, `handwriting-recognition`
 
@@ -153,6 +154,8 @@ python wsgi.py
 ## Free Deployment
 
 ### Option 1: Render (Primary — Free Web Service via `render.yaml`)
+Live production URL: **https://digitvision-99x8.onrender.com**
+
 1. Push this repository to GitHub (`main` branch).
 2. In Render Dashboard, click **New + -> Blueprint** and connect `adarshmichael/Digitvision`.
 3. Render reads [`render.yaml`](render.yaml) automatically:
@@ -160,7 +163,7 @@ python wsgi.py
    - `buildCommand: pip install -r requirements.txt` *(no deploy-time training; `models/digit_model.joblib` is committed)*
    - `startCommand: gunicorn wsgi:app --workers 1 --threads 4 --bind 0.0.0.0:$PORT`
    - `healthCheckPath: /health`
-4. **Optional Keep-Warm (Free):** Configure a free [UptimeRobot](https://uptimerobot.com/) HTTP monitor pinging `<your-render-url>/health` every 5 minutes to reduce cold starts. *(Note: Render free-tier instances may still sleep after inactivity or restart periodically.)*
+4. **Optional Keep-Warm (Free):** Configure a free [UptimeRobot](https://uptimerobot.com/) HTTP monitor pinging `https://digitvision-99x8.onrender.com/health` every 5 minutes to reduce cold starts. *(Note: Render free-tier instances may still sleep after inactivity or restart periodically.)*
 
 ### Option 2: Hugging Face Spaces (Backup — Free Docker SDK)
 1. Create a new Space on Hugging Face choosing **Docker** SDK.
